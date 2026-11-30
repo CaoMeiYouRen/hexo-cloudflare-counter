@@ -76,7 +76,7 @@
     "octokit": "^5.0.5",
     "rimraf": "^6.1.4",
     "semantic-release": "^26.0.1",
-    "tsdown": "^0.23.3",
+    "tsdown": "^0.23.7",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vercel": "^68.0.0",
