@@ -19,7 +19,7 @@
     "dist"
   ],
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "scripts": {
     "release": "pnpm run release:service",
@@ -32,7 +32,7 @@
     "build": "cross-env NODE_ENV=production tsdown",
     "dev": "cross-env NODE_ENV=development tsx watch apps/server/src/index.ts",
     "dev:tsdown": "cross-env NODE_ENV=development tsdown --watch",
-    "start": "node ./dist/index.mjs",
+    "start": "cross-env NODE_ENV=production node ./dist/index.mjs",
     "start:tsx": "cross-env NODE_ENV=production tsx apps/server/src/index.ts",
     "start:benchmarks": "cross-env NODE_ENV=test BENCHMARKS_TEST=true node dist/index.mjs",
     "start:benchmarks:bun": "cross-env NODE_ENV=test BENCHMARKS_TEST=true bun dist/bun.mjs",
@@ -48,6 +48,7 @@
     "deploy:wrangler": "wrangler deploy",
     "dev:bun": "cross-env NODE_ENV=development bun --watch apps/server/src/bun.ts",
     "typecheck": "tsc --noEmit",
+    "audit:security": "pnpm audit --prod --registry=https://registry.npmjs.org",
     "test:coverage": "vitest run --coverage"
   },
   "devDependencies": {
@@ -58,10 +59,10 @@
     "@types/bun": "^1.4.5",
     "@types/debug": "^4.1.13",
     "@types/fs-extra": "^11.0.4",
-    "@types/lodash-es": "^4.17.12",
     "@types/node": "^26.6.11",
     "@vercel/nft": "^1.11.16",
     "autocannon": "^9.0.0",
+    "better-bytes": "^1.2.6",
     "commitizen": "^4.3.2",
     "commitlint": "^21.2.4",
     "commitlint-config-cmyr": "^1.0.1",
@@ -71,6 +72,7 @@
     "debug": "^4.4.3",
     "eslint": "^9.34.0",
     "eslint-config-cmyr": "^2.3.1",
+    "fs-extra": "^11.4.1",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.2",
     "octokit": "^5.0.5",
@@ -90,8 +92,7 @@
   },
   "lint-staged": {
     "*.{js,ts}": [
-      "npm run lint",
-      "git add"
+      "npm run lint"
     ]
   },
   "keywords": [
@@ -114,16 +115,10 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
-    "await-to-js": "^3.0.0",
-    "better-bytes": "^1.2.6",
     "better-sqlite3": "^13.2.0",
-    "cmyr-sign": "^1.1.2",
-    "dayjs": "^1.11.23",
     "dotenv": "^18.0.10",
-    "fs-extra": "^11.4.1",
     "hono": "^4.13.23",
-    "isomorphic-unfetch": "^4.0.2",
-    "lodash-es": "^4.18.1",
+    "lru-cache": "^11.5.2",
     "tslib": "^2.9.1",
     "winston": "^3.19.0",
     "winston-daily-rotate-file": "^5.0.0"

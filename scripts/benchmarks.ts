@@ -1,3 +1,4 @@
+/// <reference types="bun" />
 import os from 'os'
 import autocannon, { Options } from 'autocannon'
 import dotenv from 'dotenv'
