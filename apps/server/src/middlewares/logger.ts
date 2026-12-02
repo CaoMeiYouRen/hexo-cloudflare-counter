@@ -2,6 +2,14 @@ import path from 'node:path'
 import { logger as honoLogger } from 'hono/logger'
 import { IS_CLOUDFLARE_WORKERS, LOG_LEVEL, LOGFILES } from '../env'
 
+export function sanitizeLogValue(value: string): string {
+    return value.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, ' ')
+}
+
+function compactTransports<T>(items: Array<T | false>): T[] {
+    return items.filter((item): item is T => item !== false)
+}
+
 function stringifyLogValue(value: unknown): string {
     if (typeof value === 'string') {
         return value
@@ -56,7 +64,7 @@ async function createLogger() {
     return winston.createLogger({
         level: LOG_LEVEL,
         exitOnError: false,
-        transports: [
+        transports: compactTransports([
             new winston.transports.Console({
                 format: winston.format.combine(
                     winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss.SSS' }),
@@ -79,26 +87,26 @@ async function createLogger() {
                 level: 'error',
                 filename: '%DATE%.errors.log',
             }),
-        ].filter(Boolean),
-        exceptionHandlers: [
+        ]),
+        exceptionHandlers: compactTransports([
             LOGFILES && new DailyRotateFile({
                 ...dailyRotateFileOption,
                 level: 'error',
                 filename: '%DATE%.errors.log',
             }),
-        ].filter(Boolean),
-        rejectionHandlers: [
+        ]),
+        rejectionHandlers: compactTransports([
             LOGFILES && new DailyRotateFile({
                 ...dailyRotateFileOption,
                 level: 'error',
                 filename: '%DATE%.errors.log',
             }),
-        ].filter(Boolean),
+        ]),
     })
 }
 
 const logger = await createLogger()
-const loggerMiddleware = honoLogger(logger.info)
+const loggerMiddleware = honoLogger((message: string) => logger.info(sanitizeLogValue(message)))
 
 export { loggerMiddleware }
 export default logger
