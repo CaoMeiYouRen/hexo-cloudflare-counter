@@ -1,10 +1,9 @@
-version: "3"
-
 services:
   server:
     # build: .
     container_name: 'hexo-cloudflare-counter'
-    image: ${DOCKER_IMAGE:-caomeiyouren/hexo-cloudflare-counter}
+    # 生产环境建议固定 DOCKER_TAG 或使用 digest，避免 latest 漂移。
+    image: ${DOCKER_IMAGE:-caomeiyouren/hexo-cloudflare-counter}:${DOCKER_TAG:-latest}
     restart: unless-stopped
     ports:
       - "3000:3000"
@@ -13,5 +12,22 @@ services:
       PORT: 3000
       TZ: "Asia/Shanghai"
       LOGFILES: 'true'
+      # 写接口默认需要凭证；只配置一项会被视为配置错误。
+      APP_ID: ${APP_ID:-}
+      APP_KEY: ${APP_KEY:-}
+      # 仅在明确接受匿名写入时设为 true。
+      ALLOW_ANONYMOUS_WRITES: ${ALLOW_ANONYMOUS_WRITES:-false}
+      # 仅在服务位于可信反向代理之后时设为 true。
+      TRUST_PROXY: ${TRUST_PROXY:-false}
     volumes:
-      - ./logs:/app/logs
+      # 使用命名卷，避免宿主目录权限覆盖镜像内的非 root 属主。
+      - counter-data:/app/data
+      - counter-logs:/app/logs
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  counter-data:
+  counter-logs:

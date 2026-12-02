@@ -13,18 +13,30 @@ SIGN_MAX_AGE_MS = 300000
 RATE_LIMIT_MAX_WRITES = 60
 RATE_LIMIT_WINDOW_MS = 60000
 DEDUPE_WINDOW_MS = 15000
+# 单次阅读量自增上限，默认 1
+MAX_INCREMENT_AMOUNT = 1
+# 新建 Counter 的初始阅读量上限，默认 1
+MAX_INITIAL_TIME = 1
 # 超时时间(ms)
 TIMEOUT = 60000
-# 最大请求体大小(字节)，默认 1 MiB
-MAX_BODY_SIZE = 1048576
+# 最大请求体大小(字节)，默认 16 KiB
+MAX_BODY_SIZE = 16384
 
-# 请替换为你自己设置的环境变量值
-# APP_ID = "your-app-id"
+# 写接口鉴权：请使用 wrangler secret put 设置，不要写进仓库。
+# 阅读接口默认保持公开；写接口在未配置凭证时默认拒绝。
+# npx wrangler secret put APP_ID
+# npx wrangler secret put APP_KEY
 
-# APP_KEY = "your-app-key"
+# 仅在明确接受匿名写入时启用（默认关闭）。
+# ALLOW_ANONYMOUS_WRITES = "true"
 
-# 默认 CORS 放开；如果需要限制来源，再显式配置白名单
+# 默认 CORS 放开；如果需要限制来源，再显式配置白名单。
+# 注意：CORS 不是鉴权，不能替代 APP_ID / APP_KEY。
 # CORS_ALLOW_ORIGINS = "https://blog.example.com"
+
+# 调试开关，默认关闭。
+# DEBUG_ERRORS = "true"
+# DEBUG_RUNTIME = "true"
 
 [[d1_databases]]
 binding = "COUNTER_DB"

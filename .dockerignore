@@ -1,5 +1,6 @@
 node_modules
 npm-debug.log
+*.log
 Dockerfile*
 docker-compose*
 .dockerignore
@@ -12,7 +13,7 @@ LICENSE
 assets
 coverage
 docs
-# test
+test
 .codecov.yml
 # .eslint*
 .prettier*
@@ -22,7 +23,17 @@ process.json
 app.json
 # tsconfig.json
 
-.travis.yml
+# 本地环境与运行数据，绝不能进入镜像
+.env
+.env.*
+.dev.vars
+data
+temp
+*.sqlite
+*.sqlite-*
+.vercel
+.wrangler
+.changeset
 
 #git but keep the git commit hash
 .git
