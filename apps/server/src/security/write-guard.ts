@@ -1,18 +1,25 @@
+import { createHash } from 'node:crypto'
 import { env } from 'hono/adapter'
 import { HTTPException } from 'hono/http-exception'
+import { LRUCache } from 'lru-cache'
 import type { Context } from 'hono'
 import type { AppBindings } from '@hexo-cloudflare-counter/core'
+import { resolveClientIp } from './client-ip'
+
+const DEFAULT_MAX_TRACKED_KEYS = 10_000
 
 export interface WriteSecurityOptions {
     rateLimitMaxWrites?: number
     rateLimitWindowMs?: number
     dedupeWindowMs?: number
+    trustForwardedHeaders?: boolean
 }
 
 interface ResolvedWriteSecurityOptions {
     rateLimitMaxWrites: number
     rateLimitWindowMs: number
     dedupeWindowMs: number
+    trustForwardedHeaders: boolean
 }
 
 function parsePositiveInteger(value: string | undefined, fallbackValue: number): number {
@@ -27,12 +34,8 @@ function parsePositiveInteger(value: string | undefined, fallbackValue: number):
     return parsedValue
 }
 
-function resolveForwardedIp(value: string | undefined): string {
-    if (!value) {
-        return ''
-    }
-
-    return value.split(',')[0]?.trim() ?? ''
+function parseBoolean(value: unknown): boolean {
+    return value === true || value === 'true' || value === '1'
 }
 
 export function resolveWriteSecurityOptions(c: Context<{ Bindings: AppBindings }>, options: WriteSecurityOptions = {}): ResolvedWriteSecurityOptions {
@@ -42,34 +45,25 @@ export function resolveWriteSecurityOptions(c: Context<{ Bindings: AppBindings }
         rateLimitMaxWrites: options.rateLimitMaxWrites ?? parsePositiveInteger(runtimeEnv.RATE_LIMIT_MAX_WRITES || process.env.RATE_LIMIT_MAX_WRITES, 60),
         rateLimitWindowMs: options.rateLimitWindowMs ?? parsePositiveInteger(runtimeEnv.RATE_LIMIT_WINDOW_MS || process.env.RATE_LIMIT_WINDOW_MS, 60_000),
         dedupeWindowMs: options.dedupeWindowMs ?? parsePositiveInteger(runtimeEnv.DEDUPE_WINDOW_MS || process.env.DEDUPE_WINDOW_MS, 15_000),
+        trustForwardedHeaders: options.trustForwardedHeaders ?? parseBoolean(runtimeEnv.TRUST_PROXY || process.env.TRUST_PROXY),
     }
 }
 
-export function resolveClientIdentifier(c: Context<{ Bindings: AppBindings }>): string {
-    const forwardedIp = resolveForwardedIp(c.req.header('X-Forwarded-For'))
-    const clientIp = c.req.header('CF-Connecting-IP')
-        || c.req.header('X-Real-IP')
-        || forwardedIp
-        || 'unknown'
-    const userAgent = (c.req.header('User-Agent') || 'unknown').slice(0, 160)
-    return `${clientIp}:${userAgent}`
+export function resolveClientIdentifier(c: Context<{ Bindings: AppBindings }>, trustForwardedHeaders: boolean): string {
+    return resolveClientIp(c, trustForwardedHeaders)
 }
 
 export class WriteGuard {
-    private readonly requestBuckets = new Map<string, number[]>()
-    private readonly duplicateMarks = new Map<string, number>()
+    private readonly requestBuckets: LRUCache<string, number[]>
+    private readonly duplicateMarks: LRUCache<string, number>
 
-    private pruneBucket(key: string, now: number, windowMs: number): number[] {
-        const timestamps = this.requestBuckets.get(key) ?? []
-        const activeTimestamps = timestamps.filter((timestamp) => now - timestamp < windowMs)
+    constructor(maxTrackedKeys = DEFAULT_MAX_TRACKED_KEYS) {
+        this.requestBuckets = new LRUCache({ max: maxTrackedKeys })
+        this.duplicateMarks = new LRUCache({ max: maxTrackedKeys })
+    }
 
-        if (activeTimestamps.length > 0) {
-            this.requestBuckets.set(key, activeTimestamps)
-        } else {
-            this.requestBuckets.delete(key)
-        }
-
-        return activeTimestamps
+    private hashKey(key: string): string {
+        return createHash('sha256').update(key).digest('hex')
     }
 
     assertWithinRateLimit(key: string, limit: number, windowMs: number): void {
@@ -77,14 +71,17 @@ export class WriteGuard {
             return
         }
 
+        const hashedKey = this.hashKey(key)
         const now = Date.now()
-        const timestamps = this.pruneBucket(key, now, windowMs)
+        const timestamps = (this.requestBuckets.get(hashedKey) ?? []).filter((timestamp) => now - timestamp < windowMs)
+
         if (timestamps.length >= limit) {
+            this.requestBuckets.set(hashedKey, timestamps, { ttl: windowMs })
             throw new HTTPException(429, { message: 'Too many write requests' })
         }
 
         timestamps.push(now)
-        this.requestBuckets.set(key, timestamps)
+        this.requestBuckets.set(hashedKey, timestamps, { ttl: windowMs })
     }
 
     isDuplicate(key: string, windowMs: number): boolean {
@@ -92,17 +89,10 @@ export class WriteGuard {
             return false
         }
 
+        const hashedKey = this.hashKey(key)
         const now = Date.now()
-        const lastSeenAt = this.duplicateMarks.get(key)
-        this.duplicateMarks.set(key, now)
-
-        if (this.duplicateMarks.size > 10_000) {
-            for (const [entryKey, timestamp] of this.duplicateMarks.entries()) {
-                if (now - timestamp >= windowMs) {
-                    this.duplicateMarks.delete(entryKey)
-                }
-            }
-        }
+        const lastSeenAt = this.duplicateMarks.get(hashedKey)
+        this.duplicateMarks.set(hashedKey, now, { ttl: windowMs })
 
         return lastSeenAt !== undefined && now - lastSeenAt < windowMs
     }

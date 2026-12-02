@@ -5,6 +5,9 @@ import { createNodeApp } from '../apps/server/src/node-app'
 function createTestApp(options: {
     appId?: string
     appKey?: string
+    allowAnonymousWrites?: boolean
+    maxIncrementAmount?: number
+    maxInitialTime?: number
     signMaxAgeMs?: number
     maxBodySize?: number
     corsAllowOrigins?: string[]
@@ -12,16 +15,23 @@ function createTestApp(options: {
         rateLimitMaxWrites?: number
         rateLimitWindowMs?: number
         dedupeWindowMs?: number
+        trustForwardedHeaders?: boolean
     }
 } = {}) {
     return createNodeApp({
         sqlitePath: ':memory:',
         appId: options.appId ?? '',
         appKey: options.appKey ?? '',
+        allowAnonymousWrites: options.allowAnonymousWrites ?? true,
+        maxIncrementAmount: options.maxIncrementAmount,
+        maxInitialTime: options.maxInitialTime,
         signMaxAgeMs: options.signMaxAgeMs,
         maxBodySize: options.maxBodySize,
         corsAllowOrigins: options.corsAllowOrigins,
-        writeSecurity: options.writeSecurity,
+        writeSecurity: {
+            trustForwardedHeaders: true,
+            ...options.writeSecurity,
+        },
     })
 }
 
@@ -41,7 +51,6 @@ test('GET /runtime', async () => {
     const res = await app.request('/runtime')
     expect(await res.json()).toEqual({
         runtime: expect.any(String),
-        nodeVersion: expect.any(String),
         requestId: expect.any(String),
     })
 })
@@ -116,7 +125,7 @@ test('GET /1.1/classes/Counter supports url.$in batch query', async () => {
         headers: {
             'content-type': 'application/json',
         },
-        body: JSON.stringify({ title: 'Two', url: '/posts/two', time: 2 }),
+        body: JSON.stringify({ title: 'Two', url: '/posts/two', time: 0 }),
     })
 
     const res = await app.request('/1.1/classes/Counter?where=%7B%22url%22%3A%7B%22%24in%22%3A%5B%22%2Fposts%2Ftwo%22%2C%22%2Fposts%2Fone%22%2C%22%2Fposts%2Fmissing%22%5D%7D%7D')
@@ -155,7 +164,7 @@ test('PUT /1.1/classes/Counter/:objectId increments time', async () => {
         body: JSON.stringify({
             time: {
                 __op: 'Increment',
-                amount: 2,
+                amount: 1,
             },
         }),
     })
@@ -164,7 +173,7 @@ test('PUT /1.1/classes/Counter/:objectId increments time', async () => {
     expect(await updateResponse.json()).toEqual({
         objectId: created.objectId,
         updatedAt: expect.any(String),
-        time: 3,
+        time: 2,
     })
 
     const queryResponse = await app.request('/1.1/classes/Counter?where=%7B%22url%22%3A%22%2Fposts%2Fcounter%22%7D')
@@ -173,7 +182,7 @@ test('PUT /1.1/classes/Counter/:objectId increments time', async () => {
             time: number
         }[]
     }
-    expect(payload.results[0]?.time).toBe(3)
+    expect(payload.results[0]?.time).toBe(2)
 })
 
 test('protected routes require app credentials when APP_ID and APP_KEY are configured', async () => {
@@ -409,4 +418,196 @@ test('request body larger than maxBodySize is rejected', async () => {
     })
 
     expect(response.status).toBe(413)
+})
+
+test('writes are rejected by default when no app credentials are configured', async () => {
+    const app = createTestApp({
+        allowAnonymousWrites: false,
+    })
+
+    const writeResponse = await app.request('/1.1/classes/Counter', {
+        method: 'POST',
+        headers: {
+            'content-type': 'application/json',
+        },
+        body: JSON.stringify({ title: 'Blocked', url: '/posts/blocked', time: 0 }),
+    })
+    expect(writeResponse.status).toBe(401)
+
+    const readResponse = await app.request('/1.1/classes/Counter?where=%7B%22url%22%3A%22%2Fposts%2Fblocked%22%7D')
+    expect(readResponse.status).toBe(200)
+    expect(await readResponse.json()).toEqual({ results: [] })
+})
+
+test('anonymous writes can be enabled explicitly', async () => {
+    const app = createTestApp({
+        allowAnonymousWrites: true,
+    })
+
+    const response = await app.request('/1.1/classes/Counter', {
+        method: 'POST',
+        headers: {
+            'content-type': 'application/json',
+        },
+        body: JSON.stringify({ title: 'Allowed', url: '/posts/allowed', time: 0 }),
+    })
+
+    expect(response.status).toBe(201)
+})
+
+test('partial app credentials cannot be bypassed with empty headers', async () => {
+    const app = createTestApp({
+        appId: 'test-app-id',
+        appKey: '',
+        allowAnonymousWrites: true,
+    })
+
+    const response = await app.request('/1.1/classes/Counter', {
+        method: 'POST',
+        headers: {
+            'content-type': 'application/json',
+            'X-LC-Id': 'test-app-id',
+            'X-LC-Key': '',
+        },
+        body: JSON.stringify({ title: 'Blocked', url: '/posts/partial', time: 0 }),
+    })
+
+    expect(response.status).toBe(401)
+})
+
+test('increment amount greater than the configured maximum is rejected', async () => {
+    const app = createTestApp({
+        maxIncrementAmount: 1,
+    })
+
+    const createResponse = await app.request('/1.1/classes/Counter', {
+        method: 'POST',
+        headers: {
+            'content-type': 'application/json',
+        },
+        body: JSON.stringify({ title: 'Counter', url: '/posts/increment-limit', time: 0 }),
+    })
+    const created = await createResponse.json() as { objectId: string }
+
+    const response = await app.request(`/1.1/classes/Counter/${created.objectId}`, {
+        method: 'PUT',
+        headers: {
+            'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+            time: {
+                __op: 'Increment',
+                amount: 2,
+            },
+        }),
+    })
+
+    expect(response.status).toBe(400)
+})
+
+test('create time greater than the configured maximum is rejected', async () => {
+    const app = createTestApp({
+        maxInitialTime: 1,
+    })
+
+    const response = await app.request('/1.1/classes/Counter', {
+        method: 'POST',
+        headers: {
+            'content-type': 'application/json',
+        },
+        body: JSON.stringify({ title: 'Counter', url: '/posts/time-limit', time: 2 }),
+    })
+
+    expect(response.status).toBe(400)
+})
+
+test('invalid objectId is rejected', async () => {
+    const app = createTestApp()
+
+    const response = await app.request('/1.1/classes/Counter/not-an-object-id', {
+        method: 'PUT',
+        headers: {
+            'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+            time: {
+                __op: 'Increment',
+                amount: 1,
+            },
+        }),
+    })
+
+    expect(response.status).toBe(400)
+})
+
+test('oversized url and title are rejected', async () => {
+    const app = createTestApp()
+
+    const longUrlResponse = await app.request('/1.1/classes/Counter', {
+        method: 'POST',
+        headers: {
+            'content-type': 'application/json',
+        },
+        body: JSON.stringify({ title: 'Counter', url: `/${'x'.repeat(3000)}`, time: 0 }),
+    })
+    expect(longUrlResponse.status).toBe(400)
+
+    const longTitleResponse = await app.request('/1.1/classes/Counter', {
+        method: 'POST',
+        headers: {
+            'content-type': 'application/json',
+        },
+        body: JSON.stringify({ title: 'x'.repeat(600), url: '/posts/long-title', time: 0 }),
+    })
+    expect(longTitleResponse.status).toBe(400)
+})
+
+test('url.$in batch query over the item limit is rejected', async () => {
+    const app = createTestApp()
+    const urls = Array.from({ length: 101 }, (_, index) => `/posts/${index}`)
+    const where = encodeURIComponent(JSON.stringify({ url: { $in: urls } }))
+
+    const response = await app.request(`/1.1/classes/Counter?where=${where}`)
+
+    expect(response.status).toBe(400)
+})
+
+test('writes require application/json content type', async () => {
+    const app = createTestApp()
+
+    const response = await app.request('/1.1/classes/Counter', {
+        method: 'POST',
+        headers: {
+            'content-type': 'text/plain',
+        },
+        body: JSON.stringify({ title: 'Counter', url: '/posts/text-plain', time: 0 }),
+    })
+
+    expect(response.status).toBe(415)
+})
+
+test('rotating User-Agent does not bypass the write rate limit', async () => {
+    const app = createTestApp({
+        writeSecurity: {
+            rateLimitMaxWrites: 2,
+            rateLimitWindowMs: 60_000,
+            dedupeWindowMs: 0,
+        },
+    })
+
+    const statuses: number[] = []
+    for (let index = 0; index < 3; index += 1) {
+        const response = await app.request('/1.1/classes/Counter', {
+            method: 'POST',
+            headers: {
+                'content-type': 'application/json',
+                'x-forwarded-for': '198.51.100.20',
+                'user-agent': `spoofed-${index}`,
+            },
+            body: JSON.stringify({ title: 'Counter', url: `/posts/ua-${index}`, time: 0 }),
+        })
+        statuses.push(response.status)
+    }
+
+    expect(statuses).toEqual([201, 201, 429])
 })
