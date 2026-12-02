@@ -35,12 +35,12 @@
 
 1. LeanCloud Counter 最小兼容接口已经可用：`GET /1.1/classes/Counter`、`POST /1.1/classes/Counter`、`PUT /1.1/classes/Counter/:objectId`。
 2. `GET /1.1/classes/Counter` 已支持单个 `url` 查询与 `url.$in` 批量查询。
-3. 已支持基于 `X-LC-Id` / `X-LC-Key` 的最小鉴权，对应服务端环境变量 `APP_ID` / `APP_KEY`。
+3. 已支持基于 `X-LC-Id` / `X-LC-Key` 的写接口鉴权，对应服务端环境变量 `APP_ID` / `APP_KEY`；未配置凭证时写请求默认拒绝，阅读接口保持公开。
 4. 已提供 `GET /healthz` 健康检查接口与 `GET /runtime` 运行时信息接口。
-5. 已提供基础版写接口限流与短时去重能力，用于降低高频重复提交带来的影响。
+5. 已提供基础版写接口限流与短时去重能力，限流身份只使用可信客户端 IP，并使用有界 LRU + TTL 存储。
 6. 已支持 `X-LC-Sign` 与时间戳窗口校验，可作为 `X-LC-Key` 之外的兼容鉴权方式。
-7. 已支持基于来源白名单的 CORS 配置；默认行为是放开跨域，只有显式配置 `CORS_ALLOW_ORIGINS` 后才会按白名单限制来源。
-8. 默认最大请求体大小已收紧为 1 MiB，并且仍可通过 `MAX_BODY_SIZE` 配置覆盖。
+7. 已支持基于来源白名单的 CORS 配置；默认行为是放开跨域，只有显式配置 `CORS_ALLOW_ORIGINS` 后才会按白名单限制来源。CORS 不是鉴权，不能替代 `APP_ID` / `APP_KEY`。
+8. 默认最大请求体大小已收紧为 16 KiB，并且仍可通过 `MAX_BODY_SIZE` 配置覆盖。
 9. Node.js / Docker / Bun / 当前 Vercel 路线使用 SQLite 存储。
 10. Cloudflare Workers 路线使用 D1 存储。
 11. `objectId` 已切换为接近 MongoDB / LeanCloud 风格的 24 位十六进制字符串，而不是 UUID。
@@ -69,7 +69,7 @@
 
 ## 依赖要求
 
-1. Node.js >= 18
+1. Node.js >= 22
 
 ## 兼容接入说明
 
@@ -87,9 +87,11 @@
 
 1. 当前代码已经兼容常见的 `leancloud_visitors` 查询、新建和自增调用。
 2. 当前已经支持 `X-LC-Sign: md5(timestamp + App Key),timestamp` 这一兼容签名格式，并支持通过 `SIGN_MAX_AGE_MS` 控制允许的时间偏移窗口。
-3. 如果服务端没有配置 `APP_ID` / `APP_KEY`，代码会放行请求；如果配置了，则请求头中的 `X-LC-Id` 必须匹配，并且客户端需要提供 `X-LC-Key` 或 `X-LC-Sign` 二选一。
-4. 当前默认 CORS 是放开的，保持“只改后端 API 地址即可接入”的直觉路径；如果你需要收紧浏览器跨域来源，再显式配置 `CORS_ALLOW_ORIGINS`。
-5. `hexo-leancloud-counter-security` 的完整部署期初始化工作流仍未实现，所以现阶段对现有 NexT / Hexo 用户，默认接入路径仍建议先保持 `security: false`。
+3. 阅读接口默认保持公开；写接口默认要求配置 `APP_ID` / `APP_KEY`。两者都配置后，请求头中的 `X-LC-Id` 必须匹配，并且客户端需要提供 `X-LC-Key` 或 `X-LC-Sign` 二选一。只配置其中一项会被视为配置错误，写请求会被拒绝。
+4. 如果确实需要兼容旧的匿名写入行为，必须显式设置 `ALLOW_ANONYMOUS_WRITES=true`。默认值为 `false`。
+5. 单次阅读量自增默认最多 1，可通过 `MAX_INCREMENT_AMOUNT` 调整；新建 Counter 的初始阅读量默认最多 1，可通过 `MAX_INITIAL_TIME` 调整。
+6. 当前默认 CORS 是放开的，保持“只改后端 API 地址即可接入”的直觉路径；如果你需要收紧浏览器跨域来源，再显式配置 `CORS_ALLOW_ORIGINS`。CORS 不是鉴权。
+7. `hexo-leancloud-counter-security` 的完整部署期初始化工作流仍未实现，所以现阶段对现有 NexT / Hexo 用户，默认接入路径仍建议先保持 `security: false`；同时请确保服务端配置了写接口凭证，或明确开启匿名写入。
 
 ### Hexo 配置示例
 
@@ -157,7 +159,19 @@ pnpm run lint
 
 这样前端请求仍然走原有 LeanCloud Counter 风格接口，但实际命中的已经是本项目提供的兼容后端。
 
-补充说明：当前限流与短时去重是服务端内存级的基础防护，目标是降低恶意高频提交的影响，而不是提供绝对防刷保证；在多实例部署下，它也不是全局一致的强约束。当前默认 CORS 为放开状态，只有在你显式配置 `CORS_ALLOW_ORIGINS` 后才会切换到来源白名单模式。
+补充说明：当前限流与短时去重是服务端内存级的基础防护，目标是降低恶意高频提交的影响，而不是提供绝对防刷保证；在多实例部署下，它也不是全局一致的强约束。限流默认只使用可信客户端 IP，不再把 `User-Agent` 作为身份；如果服务部署在反向代理之后，需要显式设置 `TRUST_PROXY=true`，并确保代理会覆盖/追加 `X-Real-IP` 或 `X-Forwarded-For`。`TRUST_PROXY` 按单层可信代理设计；多层代理请在边缘统一写入真实客户端 IP，或直接使用 Cloudflare/Vercel 的平台头。当前默认 CORS 为放开状态，只有在你显式配置 `CORS_ALLOW_ORIGINS` 后才会切换到来源白名单模式。
+
+### 安全默认值与相关环境变量
+
+- `APP_ID` / `APP_KEY`：写接口凭证。默认未配置时写请求返回 401，阅读请求仍公开。只配置一项会被视为配置错误。
+- `ALLOW_ANONYMOUS_WRITES`：默认 `false`；仅在你明确接受匿名写入时设为 `true`。
+- `MAX_INCREMENT_AMOUNT`：单次 `Increment` 允许的最大增长量，默认 `1`。
+- `MAX_INITIAL_TIME`：新建 Counter 时允许的初始阅读量上限，默认 `1`。
+- `TRUST_PROXY`：默认 `false`；仅在可信反向代理之后设为 `true`。
+- `MAX_BODY_SIZE`：默认 `16384`（16 KiB）。
+- `DEBUG_ERRORS` / `DEBUG_RUNTIME`：默认 `false`；仅本地调试时开启，生产环境不要返回堆栈或运行时细节。
+
+`APP_KEY` 在 NexT / `leancloud_visitors` 的浏览器直连模式下会随前端 JS 下发，因此它只能用于兼容性校验，不能当作防止刷量的强密钥；真正的防刷应依赖边缘限流、WAF 或服务端签发的短期凭证。
 
 ## 迁移脚本
 
@@ -237,11 +251,17 @@ export RATE_LIMIT_MAX_WRITES=60
 export RATE_LIMIT_WINDOW_MS=60000
 export DEDUPE_WINDOW_MS=15000
 export SIGN_MAX_AGE_MS=300000
+export MAX_INCREMENT_AMOUNT=1
+export MAX_INITIAL_TIME=1
 export TIMEOUT=60000
-export MAX_BODY_SIZE=1048576
+export MAX_BODY_SIZE=16384
+# 仅在可信反向代理之后开启
+# export TRUST_PROXY=true
+# 仅在你明确接受匿名写入时开启
+# export ALLOW_ANONYMOUS_WRITES=true
 
 pnpm run build
-node dist/index.mjs
+pnpm start
 ```
 
 如果需要限制浏览器来源，再额外配置：
@@ -263,11 +283,16 @@ docker run --rm \
   -e RATE_LIMIT_WINDOW_MS=60000 \
   -e DEDUPE_WINDOW_MS=15000 \
   -e SIGN_MAX_AGE_MS=300000 \
+  -e MAX_INCREMENT_AMOUNT=1 \
+  -e MAX_INITIAL_TIME=1 \
   -e TIMEOUT=60000 \
-  -e MAX_BODY_SIZE=1048576 \
-  -v $(pwd)/data:/app/data \
+  -e MAX_BODY_SIZE=16384 \
+  -v hexo-counter-data:/app/data \
+  -v hexo-counter-logs:/app/logs \
   caomeiyouren/hexo-cloudflare-counter:latest
 ```
+
+镜像以非 root 用户运行；如果使用宿主目录挂载 `/app/data` 或 `/app/logs`，请先确保目录对容器内 `app` 用户可写。仓库内的 `docker-compose.yml` 已改用命名卷，避免该权限问题。
 
 如果需要限制浏览器来源，再额外追加：
 
@@ -282,24 +307,31 @@ docker run --rm \
 ```toml
 name = "hexo-cloudflare-counter"
 main = "dist/cloudflare-workers.mjs"
-compatibility_date = "2024-10-20"
+compatibility_date = "2026-02-24"
 compatibility_flags = ["nodejs_compat"]
 assets = { directory = "public" }
 
 [vars]
-APP_ID = "your-app-id"
-APP_KEY = "your-app-key"
 RATE_LIMIT_MAX_WRITES = "60"
 RATE_LIMIT_WINDOW_MS = "60000"
 DEDUPE_WINDOW_MS = "15000"
 SIGN_MAX_AGE_MS = "300000"
+MAX_INCREMENT_AMOUNT = "1"
+MAX_INITIAL_TIME = "1"
 TIMEOUT = 60000
-MAX_BODY_SIZE = 1048576
+MAX_BODY_SIZE = 16384
 
 [[d1_databases]]
 binding = "COUNTER_DB"
 database_name = "hexo-cloudflare-counter"
 database_id = "your-d1-database-id"
+```
+
+写接口凭证请通过 secrets 设置，不要写进 `wrangler.toml`：
+
+```bash
+npx wrangler secret put APP_ID
+npx wrangler secret put APP_KEY
 ```
 
 如果需要限制浏览器来源，再在 `[vars]` 中额外添加：

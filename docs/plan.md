@@ -105,7 +105,7 @@ LeanCloud 相关服务逐步停服后，原有基于 LeanCloud 的 Hexo 阅读�
 
 #### 6.2.2 X-LC-Sign 兼容策略
 
-除 X-LC-Key 外，兼容层应预留对 X-LC-Sign 的支持，以降低在浏览器或中间层暴露静态 App Key 的风险。当前阶段的设计约束如下：
+除 X-LC-Key 外，兼容层应预留对 X-LC-Sign 的支持，用于避免在请求头中直接传输静态 App Key。需要注意：X-LC-Sign 仍需客户端持有 App Key 才能计算，无法防止浏览器侧密钥泄露，因此它只是兼容性校验，不是强防刷边界。当前阶段的设计约束如下：
 
 1. X-LC-Sign 的格式定义为 sign,timestamp。
 2. sign 的计算方式为 md5(timestamp + App Key)，输出十六进制字符串时必须使用小写字母。
@@ -508,13 +508,16 @@ Repository 层建议至少提供以下抽象能力：
 
 ### 11.1 基础安全
 
-1. 兼容接口可通过 APP_ID / APP_KEY 做基础鉴权。
-2. 当前阶段已经支持基于 App Key 的 `X-LC-Sign` 校验，并可通过 `SIGN_MAX_AGE_MS` 控制时间戳窗口。
-3. X-LC-Sign 当前只考虑基于 App Key 的签名，不引入 Master Key 和超级权限语义。
-4. 当前阶段已经可以对写接口启用基础限流与短时去重，降低高频重复提交带来的影响。
-5. 当前阶段默认放开 CORS，以保持旧站只改 `server_url` 即可接入；如果需要收紧，可通过 `CORS_ALLOW_ORIGINS` 切换到来源白名单模式。
-6. 当前默认 `MAX_BODY_SIZE` 已收紧为 1 MiB，并继续支持通过环境变量覆盖。
-7. 对异常输入、超长 body、非法 where 进行严格校验。
+1. 阅读接口默认公开；写接口通过 APP_ID / APP_KEY 做基础鉴权，未配置凭证时默认拒绝写请求，只有显式设置 `ALLOW_ANONYMOUS_WRITES=true` 才允许匿名写入。
+2. 只配置 APP_ID 或 APP_KEY 其中一项视为配置错误，写请求会被拒绝；空请求头不能参与匹配。
+3. 当前阶段已经支持基于 App Key 的 `X-LC-Sign` 校验，并可通过 `SIGN_MAX_AGE_MS` 控制时间戳窗口。App Key 在浏览器直连模式下会随前端下发，因此不能作为强防刷密钥。
+4. X-LC-Sign 当前只考虑基于 App Key 的签名，不引入 Master Key 和超级权限语义。
+5. 写接口已启用基础限流与短时去重；限流身份只使用可信客户端 IP，不包含 User-Agent，并使用有界 LRU + TTL 存储。反向代理场景需显式开启 `TRUST_PROXY`，且按单层可信代理设计；多层代理由边缘统一写入真实客户端 IP。
+6. 单次 Increment 默认最多增长 1，可通过 `MAX_INCREMENT_AMOUNT` 调整；新建初始阅读量默认最多 1，可通过 `MAX_INITIAL_TIME` 调整。
+7. 当前阶段默认放开 CORS，以保持旧站只改 `server_url` 即可接入；如果需要收紧，可通过 `CORS_ALLOW_ORIGINS` 切换到来源白名单模式。CORS 不是鉴权。
+8. 当前默认 `MAX_BODY_SIZE` 已收紧为 16 KiB，并继续支持通过环境变量覆盖。
+9. 对异常输入、超长 body、非法 where、超长 url/title、非法 objectId 进行严格校验；写接口强制 `application/json`。
+10. 5xx 默认不返回堆栈；`DEBUG_ERRORS` / `DEBUG_RUNTIME` 仅用于本地调试；日志会清洗 CR/LF。
 
 ### 11.2 防刷量策略
 
@@ -569,10 +572,10 @@ Repository 层建议至少提供以下抽象能力：
 1. 已完成 workspace 基础拆分，`apps/server` 与 `packages/core` 已落地。
 2. 已完成 LeanCloud Counter 最小兼容接口。
 3. 已完成 `url` 与 `url.$in` 两类查询兼容。
-4. 已完成基于 `APP_ID` / `APP_KEY` 的最小鉴权。
-5. 已完成 `X-LC-Sign` 与时间戳窗口校验。
-6. 已完成基础版写接口限流、短时去重与可配置 CORS 控制；默认 CORS 为放开状态。
-7. 已将默认最大请求体大小收紧为 1 MiB，并保留环境变量覆盖能力。
+4. 已完成写接口默认 fail-closed 的鉴权：未配置凭证时阅读公开、写入拒绝；支持显式 `ALLOW_ANONYMOUS_WRITES`。
+5. 已完成 `X-LC-Sign` 与时间戳窗口校验，并对 `X-LC-Key` / `X-LC-Id` 使用恒定时间比较。
+6. 已完成基础版写接口限流、短时去重与可配置 CORS 控制；限流身份只使用可信 IP，存储改为有界 LRU + TTL，默认 CORS 仍为放开状态。
+7. 已将默认最大请求体大小收紧为 16 KiB，并保留环境变量覆盖能力；单次 Increment 默认最多增长 1。
 8. 已完成 SQLite 仓储实现，并已接入 Node.js / Docker / Bun / 当前 Vercel 路线。
 9. 已完成 D1 仓储实现，并已接入 Cloudflare Workers 路线。
 10. 已完成 ObjectId 风格的 24 位十六进制 `objectId` 生成逻辑。
