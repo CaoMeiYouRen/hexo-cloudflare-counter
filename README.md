@@ -342,6 +342,8 @@ CORS_ALLOW_ORIGINS = "https://blog.example.com"
 
 本地开发时可以继续使用 `wrangler.toml` 中的 `env.dev` 配置，并通过 `pnpm run dev:wrangler` 启动。
 
+Cloudflare Workers Builds 默认使用 pnpm 9.10.0，而本项目的 `overrides`、`minimumReleaseAge` 等配置写在 `pnpm-workspace.yaml` 中（需要 pnpm 10+）。`package.json` 的 `packageManager` 字段把构建固定到 pnpm 11，请勿删除，否则会因 `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH` 导致构建失败。
+
 当前设计和阶段状态见 `docs/plan.md` 与 `docs/todo.md`。
 
 ## 提交
