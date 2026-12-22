@@ -38,8 +38,6 @@ overrides:
   semver@^6: ^6.3.2
   semver@^7: ^7.8.6
   ws: ^8.23.0
-  '@hono/node-server': ^2.1.6
-  hono: ^4.13.16
   tmp: ^0.2.7
   uuid: 11.1.1
   yaml: 2.8.3
@@ -52,9 +50,15 @@ importers:
 
   .:
     dependencies:
+      '@hono/bun':
+        specifier: ^1.0.1
+        version: 1.0.2(hono@5.0.4)
       '@hono/node-server':
-        specifier: ^2.1.6
-        version: 2.1.11(hono@4.13.23)
+        specifier: ^2.1.11
+        version: 2.1.13(hono@5.0.4)
+      '@hono/vercel':
+        specifier: ^1.0.1
+        version: 1.0.1(hono@5.0.4)
       better-sqlite3:
         specifier: ^13.2.0
         version: 13.2.0
@@ -62,8 +66,8 @@ importers:
         specifier: ^18.0.10
         version: 18.0.10
       hono:
-        specifier: ^4.13.16
-        version: 4.13.23
+        specifier: ^5.0.0
+        version: 5.0.4
       lru-cache:
         specifier: ^11.5.2
         version: 11.5.2
@@ -716,11 +720,23 @@ packages:
     resolution: {integrity: sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
-  '@hono/node-server@2.1.11':
-    resolution: {integrity: sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog==}
+  '@hono/bun@1.0.2':
+    resolution: {integrity: sha512-wV4w6qoFTao3I9OJlETl3m7mWAcNNjfmuR7COdjVMBx9hxPlkys6nth2tdPealOiIbUOVV3VG+Xi1JZa2KkUlg==}
+    engines: {node: '>=16.9.0'}
+    peerDependencies:
+      hono: '>=4.13.9 || ^5.0.0-0'
+
+  '@hono/node-server@2.1.13':
+    resolution: {integrity: sha512-/GunSCimhJKMmv3jREzs5qk1DlWxjETtyxlqsQBSEsG7LUUeVpD2VEwrDsCqU4jdedRodnhJpOHW/64iugnQiw==}
     engines: {node: '>=20'}
     peerDependencies:
-      hono: ^4.13.16
+      hono: ^4 || ^5.0.0-0
+
+  '@hono/vercel@1.0.1':
+    resolution: {integrity: sha512-2g9P7VOHB7k99t20vZd6Mv8Pvq/PwgTYI29NBgDPohUy4KNceylHW7hCSrD7Q8XrbFo0p+Na2ScymTFDCRX3Uw==}
+    engines: {node: '>=16.9.0'}
+    peerDependencies:
+      hono: '>=4.13.9 || ^5.0.0-0'
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -3420,9 +3436,9 @@ packages:
     resolution: {integrity: sha512-eSmmWE5bZTK2Nou4g0AI3zZ9rswp7GRKoKXS1BLUkvPviOqs4YTN1djQIqrXy9k5gEtdLPy86JjRwsNM9tnDcA==}
     engines: {node: '>=0.10.0'}
 
-  hono@4.13.23:
-    resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
-    engines: {node: '>=16.9.0'}
+  hono@5.0.4:
+    resolution: {integrity: sha512-W/f29eDpgufXaNC7fciTRv5kWzK8clsJ5a6iK2qqqFA/z+t+Px7XkzV57TTwwOPLZEi2eCzYBEePyJ/vHQQ4nQ==}
+    engines: {node: '>=22.12.0'}
 
   hook-std@4.0.0:
     resolution: {integrity: sha512-IHI4bEVOt3vRUDJ+bFA9VUJlo7SzvFARPNLw75pqSmAOP2HmTWfFJtPvLBrDrlgjEYXY9zs7SFdHPQaJShkSCQ==}
@@ -6137,9 +6153,17 @@ snapshots:
       '@eslint/core': 0.17.0
       levn: 0.4.1
 
-  '@hono/node-server@2.1.11(hono@4.13.23)':
+  '@hono/bun@1.0.2(hono@5.0.4)':
     dependencies:
-      hono: 4.13.23
+      hono: 5.0.4
+
+  '@hono/node-server@2.1.13(hono@5.0.4)':
+    dependencies:
+      hono: 5.0.4
+
+  '@hono/vercel@1.0.1(hono@5.0.4)':
+    dependencies:
+      hono: 5.0.4
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -9235,7 +9259,7 @@ snapshots:
     dependencies:
       parse-passwd: 1.0.0
 
-  hono@4.13.23: {}
+  hono@5.0.4: {}
 
   hook-std@4.0.0: {}
 
