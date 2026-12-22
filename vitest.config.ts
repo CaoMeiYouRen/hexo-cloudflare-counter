@@ -8,7 +8,7 @@ export default defineConfig({
     },
     resolve: {
         alias: {
-            '@hexo-cloudflare-counter/core': path.resolve(__dirname, 'packages/core/src'),
+            '@hexo-cloudflare-counter/core': path.resolve(import.meta.dirname, 'packages/core/src'),
         },
     },
     root: path.resolve('./'),
