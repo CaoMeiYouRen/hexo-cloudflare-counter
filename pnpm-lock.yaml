@@ -50,8 +50,8 @@ importers:
   .:
     dependencies:
       '@hono/bun':
-        specifier: ^1.0.1
-        version: 1.0.2(hono@5.0.4)
+        specifier: ^1.0.3
+        version: 1.0.3(hono@5.0.4)
       '@hono/node-server':
         specifier: ^2.1.11
         version: 2.1.13(hono@5.0.4)
@@ -740,8 +740,8 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@hono/bun@1.0.2':
-    resolution: {integrity: sha512-wV4w6qoFTao3I9OJlETl3m7mWAcNNjfmuR7COdjVMBx9hxPlkys6nth2tdPealOiIbUOVV3VG+Xi1JZa2KkUlg==}
+  '@hono/bun@1.0.3':
+    resolution: {integrity: sha512-1wbXG+EUJw7q96U/KOLudYF3Qd8FAvmteh/p7oFofEYcpuOD7Y3B0l6alafU4+58ubtEldIW+gMDNGBIQ+VEQQ==}
     engines: {node: '>=16.9.0'}
     peerDependencies:
       hono: '>=4.13.9 || ^5.0.0-0'
@@ -6319,7 +6319,7 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@hono/bun@1.0.2(hono@5.0.4)':
+  '@hono/bun@1.0.3(hono@5.0.4)':
     dependencies:
       hono: 5.0.4
 
