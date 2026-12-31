@@ -118,7 +118,7 @@
     "@hono/vercel": "^1.0.1",
     "better-sqlite3": "^13.2.0",
     "dotenv": "^18.0.10",
-    "hono": "^5.0.0",
+    "hono": "^5.0.6",
     "lru-cache": "^11.6.8",
     "tslib": "^2.9.1",
     "winston": "^3.19.0",

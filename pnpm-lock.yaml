@@ -51,13 +51,13 @@ importers:
     dependencies:
       '@hono/bun':
         specifier: ^1.0.3
-        version: 1.0.3(hono@5.0.4)
+        version: 1.0.3(hono@5.0.6)
       '@hono/node-server':
         specifier: ^2.1.11
-        version: 2.1.13(hono@5.0.4)
+        version: 2.1.13(hono@5.0.6)
       '@hono/vercel':
         specifier: ^1.0.1
-        version: 1.0.1(hono@5.0.4)
+        version: 1.0.1(hono@5.0.6)
       better-sqlite3:
         specifier: ^13.2.0
         version: 13.2.0
@@ -65,8 +65,8 @@ importers:
         specifier: ^18.0.10
         version: 18.0.10
       hono:
-        specifier: ^5.0.0
-        version: 5.0.4
+        specifier: ^5.0.6
+        version: 5.0.6
       lru-cache:
         specifier: ^11.6.8
         version: 11.6.8
@@ -3496,8 +3496,8 @@ packages:
   highlight.js@10.7.3:
     resolution: {integrity: sha512-tzcUFauisWKNHaRkN4Wjl/ZA07gENAjFl3J/c480dprkGTg5EQstgaNFqBfUqCq54kZRIEcreTsAgF/m2quD7A==}
 
-  hono@5.0.4:
-    resolution: {integrity: sha512-W/f29eDpgufXaNC7fciTRv5kWzK8clsJ5a6iK2qqqFA/z+t+Px7XkzV57TTwwOPLZEi2eCzYBEePyJ/vHQQ4nQ==}
+  hono@5.0.6:
+    resolution: {integrity: sha512-1mYlei4WmYX7vg/+hN1Ok4MLmC2U6quQBOG4xBfwVIuAzmfWMckdF8N7oNqRNZrsGLF7iuhMvvxt660gf/C5SQ==}
     engines: {node: '>=22.12.0'}
 
   hook-std@4.0.0:
@@ -6141,17 +6141,17 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@hono/bun@1.0.3(hono@5.0.4)':
+  '@hono/bun@1.0.3(hono@5.0.6)':
     dependencies:
-      hono: 5.0.4
+      hono: 5.0.6
 
-  '@hono/node-server@2.1.13(hono@5.0.4)':
+  '@hono/node-server@2.1.13(hono@5.0.6)':
     dependencies:
-      hono: 5.0.4
+      hono: 5.0.6
 
-  '@hono/vercel@1.0.1(hono@5.0.4)':
+  '@hono/vercel@1.0.1(hono@5.0.6)':
     dependencies:
-      hono: 5.0.4
+      hono: 5.0.6
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -9212,7 +9212,7 @@ snapshots:
 
   highlight.js@10.7.3: {}
 
-  hono@5.0.4: {}
+  hono@5.0.6: {}
 
   hook-std@4.0.0: {}
 
