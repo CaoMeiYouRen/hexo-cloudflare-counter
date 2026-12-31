@@ -126,8 +126,8 @@ importers:
         specifier: ^1.0.1
         version: 1.0.1
       conventional-changelog-cmyr-config:
-        specifier: ^3.1.2
-        version: 3.1.2(supports-color@10.2.2)
+        specifier: ^3.1.3
+        version: 3.1.3(supports-color@10.2.2)
       cross-env:
         specifier: ^10.0.0
         version: 10.1.0
@@ -2879,8 +2879,8 @@ packages:
     resolution: {integrity: sha512-HdxRxuS8bBXVIuo4V82gvSwAXT0vYQUizrjs/izmPg5JdDstr8v8I5hduGL3iQbG+o310dUDxC4+LetuS5hu9w==}
     engines: {node: '>=22'}
 
-  conventional-changelog-cmyr-config@3.1.2:
-    resolution: {integrity: sha512-9roTUAub9cFrBEK5KsKXlGabEIAC2BrhxRx0lq1r/f/CElob1KHI+MoZ41xKsuxLQbZqTWaPb7BiVX9C/PAVvQ==}
+  conventional-changelog-cmyr-config@3.1.3:
+    resolution: {integrity: sha512-C3EQtCqf8X5PrJhJyBzmCmfIbhD6I+3rO8p5Wj7I+UJuiTN181SxIduB9uiwvpCDua6CLwAFHRzhiiVfAFM3ag==}
     engines: {node: '>=18'}
 
   conventional-changelog-conventionalcommits@10.4.0:
@@ -8565,7 +8565,7 @@ snapshots:
     dependencies:
       '@conventional-changelog/template': 1.4.0
 
-  conventional-changelog-cmyr-config@3.1.2(supports-color@10.2.2):
+  conventional-changelog-cmyr-config@3.1.3(supports-color@10.2.2):
     dependencies:
       compare-func: 2.0.0
       debug: 4.4.3(supports-color@10.2.2)
