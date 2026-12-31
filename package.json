@@ -113,7 +113,7 @@
     "url": "https://github.com/CaoMeiYouRen/hexo-cloudflare-counter/issues"
   },
   "dependencies": {
-    "@hono/bun": "^1.0.1",
+    "@hono/bun": "^1.0.3",
     "@hono/node-server": "^2.1.11",
     "@hono/vercel": "^1.0.1",
     "better-sqlite3": "^13.2.0",
