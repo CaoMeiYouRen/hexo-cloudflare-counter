@@ -58,7 +58,7 @@
     "@types/debug": "^4.1.13",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^26.6.11",
-    "@vercel/nft": "^1.11.16",
+    "@vercel/nft": "^1.11.23",
     "@vitest/coverage-v8": "5.1.2",
     "autocannon": "^9.0.0",
     "better-bytes": "^1.2.6",
