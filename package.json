@@ -74,7 +74,7 @@
     "fs-extra": "^11.4.1",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.2",
-    "octokit": "^5.0.5",
+    "octokit": "^5.0.7",
     "rimraf": "^6.1.4",
     "semantic-release": "^26.0.1",
     "tsdown": "^0.23.7",
