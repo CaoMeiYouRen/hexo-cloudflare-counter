@@ -24,7 +24,7 @@ overrides:
   glob: ^14.0.6
   lodash: 4.18.0
   minimatch@9.0.6: 9.0.7
-  minimatch@^10: ^11.0.8
+  minimatch@^10: ^11.0.25
   rollup: 4.59.0
   undici: ^6.29.1
   esbuild: ^0.28.1
@@ -42,6 +42,7 @@ overrides:
   zod: ^4.6.6
   sharp: ^0.35.5
   katex: ^0.18.2
+  minimatch@11: ^11.0.25
 allowBuilds:
   better-sqlite3: true
   esbuild: true
